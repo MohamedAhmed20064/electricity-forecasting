@@ -1,0 +1,551 @@
+/* ستايل مشترك لمكوّنات ECharts — كحلي/سماوي زي باقي التطبيق، وبيشتغل أوفلاين */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: transparent;
+  color: #ffffff;
+  font-family: 'Cairo', 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif;
+  direction: rtl;
+}
+
+#app {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(160deg, rgba(2, 0, 36, 0.92) 0%, rgba(9, 9, 121, 0.85) 55%, rgba(0, 120, 160, 0.75) 100%);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 14px;
+  padding: 10px 12px 12px;
+}
+
+.hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 6px;
+}
+
+.hdr h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+  color: #00d4ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.hdr .sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cfe9ff;
+}
+
+.btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btns button {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(30, 60, 114, 0.9);
+  border: 1px solid #00d4ff;
+  border-radius: 9px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.btns button:hover { background: rgba(0, 140, 190, 0.9); }
+.btns button:active { transform: scale(0.97); }
+.btns button.on { background: #00d4ff; color: #00121f; border-color: #ffffff; }
+.btns button.ic { min-width: 38px; padding: 7px 9px; }
+
+/* شريط السنين: تشغيل/إيقاف + السنة + شريط السحب. برتقالي في سنين التوقع عشان
+   تفرق عن الفعلي من غير ما تلمس ألوان الخريطة. */
+.tl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 10px;
+  margin-bottom: 6px;
+  background: rgba(3, 12, 32, 0.55);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  border-radius: 10px;
+}
+
+.tl .tlyear {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 92px;
+}
+
+.tl .tlyear b {
+  font-size: 18px;
+  font-weight: 900;
+  color: #00d4ff;
+  letter-spacing: 0.5px;
+}
+
+.tl .tlyear b.fc { color: #ffd166; }
+
+.tl .chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(0, 212, 255, 0.16);
+  color: #cfe9ff;
+  border: 1px solid rgba(0, 212, 255, 0.35);
+}
+
+.tl .chip.fc {
+  background: rgba(255, 209, 102, 0.18);
+  color: #ffd166;
+  border-color: rgba(255, 209, 102, 0.55);
+}
+
+.tl input[type=range] { width: auto; flex: 1 1 160px; height: 24px; }
+.tl .tlhint { font-size: 11px; }
+
+/* الخريطة والكرة: طبقة خطوط قطرية برتقالية لما اللي معروض يبقى توقع. الكرة
+   مش داخلة هنا: الخطوط فوقها بتعتمها، فبنتعامل معاها بلون الهالة البرتقالي. */
+#map, #map3d, #globe { position: relative; }
+
+#map.fcyear::after, #map3d.fcyear::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: 12px;
+  pointer-events: none;
+  background: repeating-linear-gradient(45deg, rgba(255, 209, 102, 0.10) 0 7px, rgba(255, 209, 102, 0) 7px 14px);
+  box-shadow: inset 0 0 0 1px rgba(255, 209, 102, 0.35);
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+  gap: 12px;
+  min-height: 0;
+}
+
+/* عمود الخريطة: الخريطة + قائمة الدول اللي مش بتتضغط على الخريطة */
+.mapcol {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#map {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  background: rgba(3, 12, 32, 0.55);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  /* الضغطة المطوّلة على الموبايل: نقفل قائمة المتصفح والتحديد */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* الخريطة المجسّمة (3D): نفس مكان وقياس الخريطة المسطّحة، وواحدة بس منهما
+   اللي بتظهر. touch-action:none عشان لفّ الخريطة بالصباع ما يزوّجش الصفحة. */
+#map3d {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  background: rgba(3, 12, 32, 0.55);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  display: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* الكرة الأرضية (globe): نفس مكان وقياس الخريطة، وواحدة بس من التلاتة اللي
+   بتظهر. touch-action:none عشان لفّ الكرة بالصباع ما يزوّجش الصفحة. */
+#globe {
+  flex: 1;
+  min-width: 0;
+  border-radius: 12px;
+  background: rgba(3, 12, 32, 0.55);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  display: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* سطر حالة العرض المجسّم: تحميل المكتبة، أو إنها مش متاحة في الوضع الحالي */
+.mapnote {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #9fc4e0;
+  padding: 0 2px;
+}
+
+.mapnote.warn { color: #ffd166; font-weight: 800; }
+
+aside#panel {
+  width: 336px;
+  flex: 0 0 336px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(4, 16, 40, 0.82);
+  border: 1px solid rgba(0, 212, 255, 0.28);
+}
+
+#pname {
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.35;
+}
+
+#pname .hint { font-size: 13px; font-weight: 700; color: #9fc4e0; }
+
+.kpis { display: grid; grid-template-columns: 1fr; gap: 6px; }
+
+.kpi {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(0, 212, 255, 0.08);
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+
+.kpi span { font-size: 12.5px; font-weight: 700; color: #cfe9ff; }
+
+.kpi b {
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffd166;
+  white-space: nowrap;
+}
+
+.kpi b.up { color: #57c785; }
+.kpi b.down { color: #ef476f; }
+
+#pchart { flex: 1 1 0; min-height: 140px; }
+
+#pnote {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #9fc4e0;
+  line-height: 1.5;
+}
+
+/* جدول بيانات الدولة داخل لوحة التفاصيل: سنة بسنة، الفعلي والتوقع مفصولين.
+   بلوك مستقل — مسحه من هنا مع الدالة renderTable في world_map.js بيرجع اللوحة زي ما كانت. */
+#ptable {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.ptcap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ptcap b {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #00d4ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.ptcap .sub { margin: 0; font-size: 11px; }
+
+/* الجدول بيتزحلق جوه نفسه، عشان ياخد مساحة محدودة تحت الرسمة على الموبايل */
+.ptwrap {
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid rgba(0, 212, 255, 0.22);
+  border-radius: 9px;
+  background: rgba(0, 212, 255, 0.06);
+  -webkit-overflow-scrolling: touch;
+}
+
+.ptab {
+  width: 100%;
+  /* separate مش collapse: رأس الجدول بيلزق فوق (sticky) مع collapse في كروم */
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11.5px;
+}
+
+.ptab thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #0b1e42;
+  color: #dff3ff;
+  font-weight: 800;
+  font-size: 11px;
+  padding: 5px 6px;
+  text-align: center;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.35);
+}
+
+.ptab td {
+  padding: 3px 6px;
+  text-align: center;
+  color: #eaf6ff;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  white-space: nowrap;
+}
+
+.ptab td.v { color: #ffffff; font-weight: 900; }
+.ptab td.t { font-size: 10.5px; color: #9fc4e0; font-weight: 800; }
+
+.ptab .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-inline-end: 4px;
+  vertical-align: middle;
+  background: #00d4ff;
+}
+
+/* التوقع بلون الخط المتقطع في الرسمة فوق */
+.ptab tr.fc td { color: #ffd166; }
+.ptab tr.fc td.v { color: #ffd166; }
+.ptab tr.fc .dot { background: #ffd166; }
+
+/* صف الفصل: بيقول بالضبط فين التاريخ خلص والتوقع بدأ */
+.ptab tr.sep td {
+  background: rgba(255, 209, 102, 0.14);
+  color: #ffd166;
+  font-weight: 900;
+  font-size: 10.5px;
+  padding: 4px 6px;
+  border-top: 1px dashed rgba(255, 209, 102, 0.6);
+  border-bottom: 1px solid rgba(255, 209, 102, 0.35);
+}
+
+.ptab tr.act:hover td, .ptab tr.fc:hover td { background: rgba(0, 212, 255, 0.1); }
+
+.legend-note {
+  position: absolute;
+  inset-inline-start: 10px;
+  bottom: 6px;
+  font-size: 11px;
+  color: #9fc4e0;
+}
+
+/* شريط القارات والأقاليم تحت الخريطة — بنفس ألوان أزرار الخريطة */
+.regionbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+
+.regionbar .sub { margin: 0; font-size: 12.5px; }
+
+/* صندوق المقارنة تحت الخريطة: نفس شكل لوحة التفاصيل */
+.cmp {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  border-radius: 12px;
+  background: rgba(4, 16, 40, 0.82);
+  border: 1px solid rgba(0, 212, 255, 0.28);
+  min-height: 236px;
+}
+
+.cmphead {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.cmphead b {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #00d4ff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.cmphead .sub { margin: 0; font-size: 12px; }
+.cmphead .sub.warn { color: #ffd166; font-weight: 800; }
+
+#cchart { flex: 1; min-height: 190px; }
+
+/* قائمة الدول اللي مش على الخريطة أو صغيرة على الضغط — بنفس ألوان أزرار الخريطة */
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+
+.picker .sub { margin: 0; font-size: 12.5px; }
+
+.picker select {
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(30, 60, 114, 0.9);
+  border: 1px solid #00d4ff;
+  border-radius: 9px;
+  padding: 6px 10px;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.picker select option { color: #0f172a; background: #ffffff; font-weight: 700; }
+.picker select:focus { outline: none; border-color: #ffffff; }
+
+@media (max-width: 760px) {
+  #app { padding: 8px; border-radius: 10px; }
+  .hdr h2 { font-size: 16px; }
+  .hdr .sub { font-size: 11.5px; }
+  .tl { gap: 6px; padding: 4px 8px; }
+  .tl .tlyear { min-width: 76px; }
+  .tl .tlyear b { font-size: 16px; }
+  .tl .tlhint { display: none; }
+  .btns button { font-size: 11.5px; padding: 6px 9px; }
+  .stage { flex-direction: column; }
+  .mapcol { flex: 0 0 auto; min-height: 0; }
+  .picker .sub { font-size: 11.5px; }
+  .picker select { font-size: 11.5px; padding: 5px 8px; }
+  .regionbar .sub { font-size: 11.5px; }
+  .regionbar .btns button { font-size: 11px; padding: 5px 8px; }
+  /* على الموبايل المحتوى أطول من الشاشة، فنسيبه يتزحلق: مفيش عنصر بيتضغط
+     لأقل من محتواه، وكل جزء بياخد ارتفاعه الحقيقي */
+  #app { overflow-y: auto; }
+  .stage { flex: 0 0 auto; }
+  .cmp { flex: 0 0 auto; min-height: 250px; }
+  #cchart { flex: 0 0 auto; height: 210px; min-height: 0; }
+  #map { flex: 0 0 auto; height: 300px; min-height: 0; }
+  #map3d { flex: 0 0 auto; height: 300px; min-height: 0; }
+  #globe { flex: 0 0 auto; height: 300px; min-height: 0; }
+  aside#panel { width: auto; flex: 0 0 auto; }
+  .kpis { grid-template-columns: 1fr 1fr; }
+  .kpi { flex-direction: column; align-items: flex-start; gap: 0; }
+  .kpi b { font-size: 16px; }
+  #pchart { flex: 0 0 auto; height: 160px; min-height: 0; }
+  #ptable { gap: 3px; }
+  .ptcap b { font-size: 11.5px; }
+  .ptcap .sub { font-size: 10px; }
+  .ptwrap { max-height: 132px; }
+  .ptab { font-size: 10.5px; }
+  .ptab td { padding: 2px 5px; }
+  .ptab thead th { font-size: 10px; padding: 4px 5px; }
+}
+
+/* شريط السنوات في سباق الدول */
+.slider-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px 8px 0;
+}
+
+input[type=range] {
+  width: 96%;
+  height: 26px;
+  accent-color: #00d4ff;
+  cursor: pointer;
+}
+
+/* كروت الأرقام تحت رسم نطاق الثقة */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 6px;
+  padding-top: 6px;
+}
+
+#bnote {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #9fc4e0;
+  line-height: 1.55;
+  padding-top: 6px;
+}
+
+/* سباق الدول: لازم ارتفاع فعلي عشان الكانفس يترسم */
+#race {
+  flex: 1;
+  min-height: 220px;
+}
+
+/* كروت الأرقام: العنوان فوق الرقم عشان النصوص العربية الطويلة متتداخلش */
+.stats .kpi {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 9px;
+}
+
+.stats .kpi span {
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.stats .kpi b {
+  font-size: 17px;
+}
+
+.stats .kpi b {
+  text-align: right;
+  white-space: normal;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+#pnote {
+  margin-top: 4px;
+}
+
+/* نصوص الشروح والكابشن جوه المكوّن: كلها فاتحة وواضحة على الكحلي.
+   القاعدة دي في الآخر عن قصد عشان تغلب أي لون قديم. */
+#pnote, #bnote, .ptcap .sub, .hdr .sub, .cmphead .sub, .regionbar .sub,
+.picker .sub, #pname .hint, .legend-note {
+  color: #dbeafe !important;
+  -webkit-text-fill-color: #dbeafe !important;
+  font-weight: 700;
+}
+
+/* أزرار القارات بالأيقونات */
+.regionbar .btns button.cont { padding: 5px 9px; min-width: 46px; line-height: 0; }
+.regionbar .btns button.cont svg { display: block; }

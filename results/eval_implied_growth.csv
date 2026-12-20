@@ -1,0 +1,6 @@
+method,last_actual_year,last_actual,target_year,forecast,implied_cagr_pct,cagr_10y_pct,cagr_20y_pct,cagr_30y_pct
+LSTM,2025,244.31,2035,303.61,2.2,3.04,4.35,5.37
+Prophet,2025,244.31,2035,298.71,2.03,3.04,4.35,5.37
+SARIMA,2025,244.31,2035,311.8,2.47,3.04,4.35,5.37
+XGBoost,2025,244.31,2035,335.84,3.23,3.04,4.35,5.37
+egy_avg,2025,244.31,2035,306.97,2.31,3.04,4.35,5.37

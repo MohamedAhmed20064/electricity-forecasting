@@ -1,0 +1,331 @@
+/* ============================================================================
+   app/static/styles.css
+   ورق التنسيق الوحيد للإضافات الجديدة. متحقّق على Streamlit 1.60.0.
+
+   قاعدتان بتحكمان الملف ده:
+   1) مش بيعيد تعريف أي selector موجود في بلوك الستايل الكبير جوه app/app.py.
+      كل حاجة هنا تحت اسم جديد (.pol-*) أو تحت hook جديد (.st-key-pol-*)،
+      فترتيب التحميل مش مهم: سواء اتحمّل قبل بلوكه أو بعده، مفيش تعارض.
+   2) كل قاعدة مستقلة. لو البلوك اللي بيستخدمها مش موجود في app.py، القاعدة
+      بتفضل نايمة ومش بتأثر على أي عنصر تاني.
+
+   اللي بيسيبه زي ما هو (مش بيلمسه خالص):
+   - @font-face بتاع Cairo والمسارات /app/static/fonts/*
+   - html, body, [class*="css"], .stApp, button, input... { font-family: Cairo !important }
+   - .stApp { background: linear-gradient(...) !important }
+   - [data-testid="stSidebar"] وخلفيته وحدوده ولون نصه
+   - صناديق الاختيار في السايدبار (div[data-baseweb="select"])
+   - قواعد اتجاه الأرقام على كروت st.metric
+   - .story-card / .story-tag / .story-h / .story-n / .story-w
+   - .kpirow / .kpi / .kl / .kv و table.bartbl / .barcell / .bar / .barnum
+
+   اللي بيستبدله: مفيش. صفر override على قواعده.
+   ============================================================================ */
+
+/* ---------------------------------------------------------------------------
+   0. المتغيرات. إضافة بحتة: :root مالوش أي تأثير بصري لوحده.
+   --------------------------------------------------------------------------- */
+:root {
+  --pol-navy: #0b1e42;
+  --pol-navy-deep: #08152e;
+  --pol-cyan: #00d4ff;
+  --pol-ink: #eaf6ff;
+  --pol-muted: #9fb6cf;
+  --pol-good: #57c785;
+  --pol-bad: #ef476f;
+  --pol-line: rgba(0, 212, 255, .22);
+  --pol-line-soft: rgba(159, 182, 207, .16);
+  --pol-radius: 16px;
+  --pol-radius-sm: 10px;
+  --pol-gap: 12px;
+  --pol-shadow: 0 14px 34px rgba(2, 8, 24, .45);
+  --pol-font: "Cairo", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* ---------------------------------------------------------------------------
+   1. الرأس (hero). يُستخدم من S3 في ui_snippets.py.
+   التدرجات شفافة فوق خلفيتك، مش بديلة عنها: الـ background-color هنا مش موجود.
+   --------------------------------------------------------------------------- */
+.pol-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid var(--pol-line);
+  border-radius: var(--pol-radius);
+  padding: 22px 24px 18px;
+  margin: 4px 0 14px;
+  box-shadow: var(--pol-shadow);
+  background:
+    radial-gradient(120% 140% at 12% 0%, rgba(0, 212, 255, .16), transparent 58%),
+    radial-gradient(90% 120% at 92% 10%, rgba(87, 199, 133, .10), transparent 60%),
+    linear-gradient(135deg, rgba(11, 30, 66, .92), rgba(4, 14, 34, .94));
+  animation: polRise .45s ease-out both;
+}
+
+.pol-hero::after {                 /* خط ضوئي رفيع تحت الرأس */
+  content: "";
+  position: absolute;
+  inset-inline: 24px;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--pol-cyan), transparent);
+  opacity: .55;
+}
+
+.pol-hero__kicker {
+  color: var(--pol-cyan);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: .3px;
+  margin-bottom: 4px;
+}
+
+.pol-hero__title {
+  color: var(--pol-ink);
+  font-size: 27px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.pol-hero__sub {
+  color: var(--pol-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.9;
+  margin-top: 4px;
+}
+
+/* ---------------------------------------------------------------------------
+   2. شرائح صغيرة (chips). تُستخدم في الرأس وفي أجندة التابات (S7).
+   --------------------------------------------------------------------------- */
+.pol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pol-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--pol-line-soft);
+  background: rgba(8, 21, 46, .55);
+  color: var(--pol-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pol-chip strong {
+  color: var(--pol-ink);
+  font-weight: 900;
+}
+
+/* ---------------------------------------------------------------------------
+   3. مسار الخطوات (بديل st.status(type="step") اللي محتاج 1.63).
+   يُستخدم من S6. لو مش موجود، مفيش أي عنصر بيلبس الكلاسات دي.
+   --------------------------------------------------------------------------- */
+.pol-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--pol-line-soft);
+  border-radius: var(--pol-radius-sm);
+  background: rgba(8, 21, 46, .42);
+}
+
+.pol-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 130px;
+  min-width: 120px;
+  color: var(--pol-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  opacity: .65;
+  transition: opacity .25s ease, transform .25s ease;
+}
+
+.pol-step__num {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--pol-muted);
+  border: 1px solid var(--pol-line-soft);
+  background: rgba(11, 30, 66, .8);
+}
+
+.pol-step.is-done {
+  opacity: .95;
+  color: var(--pol-good);
+}
+
+.pol-step.is-done .pol-step__num {
+  color: #04101f;
+  background: var(--pol-good);
+  border-color: transparent;
+}
+
+.pol-step.is-active {
+  opacity: 1;
+  color: var(--pol-ink);
+  transform: translateY(-1px);
+}
+
+.pol-step.is-active .pol-step__num {
+  color: #04101f;
+  background: var(--pol-cyan);
+  border-color: transparent;
+  box-shadow: 0 0 0 4px rgba(0, 212, 255, .18);
+}
+
+/* ---------------------------------------------------------------------------
+   4. سطر المصدر في آخر الصفحة. يُستخدم من S4.
+   --------------------------------------------------------------------------- */
+.pol-src {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pol-line-soft);
+  color: var(--pol-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pol-src b {
+  color: var(--pol-ink);
+  font-weight: 800;
+}
+
+/* ---------------------------------------------------------------------------
+   5. ملاحظة (callout). اختيارية، للاستخدام في تاب التقييم أو في وضع الشرح.
+   الحد الجانبي بيستخدم inline-start، فبيقلب لوحده في RTL.
+   --------------------------------------------------------------------------- */
+.pol-note {
+  border: 1px solid var(--pol-line-soft);
+  border-inline-start: 3px solid var(--pol-cyan);
+  border-radius: var(--pol-radius-sm);
+  padding: 10px 14px;
+  margin: 10px 0;
+  background: rgba(8, 21, 46, .5);
+  color: var(--pol-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.9;
+}
+
+.pol-note b {
+  color: var(--pol-cyan);
+}
+
+/* ---------------------------------------------------------------------------
+   6. جدول خفيف، مختلف عن table.bartbl بتاعك. اختياري.
+   --------------------------------------------------------------------------- */
+.pol-table {
+  width: 100%;
+  border-collapse: collapse;
+  direction: rtl;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pol-table th {
+  text-align: right;
+  padding: 8px 10px;
+  color: var(--pol-ink);
+  font-weight: 800;
+  border-bottom: 1px solid var(--pol-line);
+  background: rgba(11, 30, 66, .6);
+}
+
+.pol-table td {
+  padding: 7px 10px;
+  color: var(--pol-ink);
+  border-bottom: 1px solid var(--pol-line-soft);
+}
+
+.pol-table tr:nth-child(even) td {
+  background: rgba(8, 21, 46, .35);
+}
+
+/* ---------------------------------------------------------------------------
+   7. hooks على حاويات Streamlit (st.container(key="pol-...") → .st-key-pol-...).
+   مسافات بس، مفيش ألوان، عشان لو الحاوية مش موجودة مفيش أثر.
+   --------------------------------------------------------------------------- */
+.st-key-pol-hero { margin-bottom: 6px; }
+.st-key-pol-agenda { margin: 2px 0 10px; }
+.st-key-pol-foot { margin-top: 10px; }
+
+/* ---------------------------------------------------------------------------
+   8. وضع العرض ?present=1 و ?bare=1 (S2 بيرسم عنصر <span id="pol-present">).
+   القواعد كلها محكومة بـ body:has(#...)، فلو المتصفح مش بيدعم :has أو العنصر
+   مش موجود، مفيش أي قاعدة بتتطبق. الـ !important هنا ضروري لأن Streamlit
+   بتحط display و padding كـ inline styles.
+   --------------------------------------------------------------------------- */
+body:has(#pol-present) [data-testid="stHeader"],
+body:has(#pol-present) [data-testid="stToolbar"],
+body:has(#pol-present) #MainMenu,
+body:has(#pol-present) footer {
+  display: none !important;
+}
+
+body:has(#pol-present) .block-container {
+  padding-top: 2.2rem !important;
+  padding-bottom: 1.6rem !important;
+  max-width: 1560px !important;
+}
+
+body:has(#pol-bare) [data-testid="stSidebar"] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   9. الحركة: واحدة، قصيرة، وبتتوقف لو المستخدم طالب تقليل الحركة.
+   --------------------------------------------------------------------------- */
+@keyframes polRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pol-hero { animation: none; }
+  .pol-step { transition: none; }
+}
+
+/* ---------------------------------------------------------------------------
+   10. شاشات صغيرة: الرأس بيصغر، والخطوات بتترتب تحت بعض.
+   --------------------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .pol-hero { padding: 16px 16px 14px; }
+  .pol-hero__title { font-size: 21px; }
+  .pol-hero__sub { font-size: 13px; }
+  .pol-step { flex: 1 1 100%; }
+}
+
+/* ---------------------------------------------------------------------------
+   11. الطباعة (Ctrl+P). مفيد لو حبيت تطبع تاب واحد للجنة.
+   --------------------------------------------------------------------------- */
+@media print {
+  .pol-hero {
+    box-shadow: none;
+    animation: none;
+    background: #ffffff;
+    border-color: #cccccc;
+  }
+  .pol-hero__title,
+  .pol-hero__sub,
+  .pol-chip { color: #111111; }
+  .pol-src { color: #444444; }
+}

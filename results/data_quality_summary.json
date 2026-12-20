@@ -1,0 +1,31 @@
+{
+  "raw_file": "data\\owid_energy.csv",
+  "raw_rows": 19494,
+  "raw_countries": 260,
+  "raw_years": [
+    1700,
+    2025
+  ],
+  "clean_rows": 7871,
+  "clean_entities": 247,
+  "clean_years": [
+    1900,
+    2025
+  ],
+  "values_changed_by_interpolation": 0,
+  "values_without_provenance": 0,
+  "fallback_rows_total": 1493,
+  "fallback_share_total": 0.0766,
+  "entities_with_gaps": 0,
+  "entities_30y_full": 101,
+  "entities_last_year_2025": 114,
+  "egypt_window": [
+    1996,
+    2025
+  ],
+  "egypt_window_years": 30,
+  "egypt_fallback_years": 4,
+  "egypt_outlier_years": 0,
+  "egypt_first_value": 53.57,
+  "egypt_last_value": 244.31
+}

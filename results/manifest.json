@@ -1,0 +1,123 @@
+{
+  "generated_at": "2026-12-18 21:08:31",
+  "seed": 42,
+  "protocol": {
+    "series": "Egypt, last 30 contiguous years",
+    "max_horizon": 10,
+    "origins": "2015..2024",
+    "modes": [
+      "recursive (production path)",
+      "direct (one-shot)"
+    ],
+    "metrics": [
+      "MAE",
+      "RMSE",
+      "bias",
+      "sMAPE %",
+      "MAPE %",
+      "MASE"
+    ],
+    "bootstrap_reps": 2000,
+    "dm_newey_west_lag": 3,
+    "band": "sigma = std(log(actual/pred)) from 5y holdout at each origin; w = exp(z*sigma*sqrt(h))"
+  },
+  "versions": {
+    "python": "3.10.11",
+    "platform": "Windows-10-10.0.26100-SP0",
+    "numpy": "1.26.4",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.8",
+    "statsmodels": "0.15.0",
+    "xgboost": "3.2.0",
+    "prophet": "1.5.0",
+    "tensorflow": "2.21.0",
+    "streamlit": "1.54.0"
+  },
+  "inputs": {
+    "data/owid_energy.csv": {
+      "sha256_16": "9d8efc4a9b1cc2ff",
+      "bytes": 9081888
+    },
+    "data/clean.csv": {
+      "sha256_16": "9f2799607b540ef0",
+      "bytes": 543195
+    },
+    "models/lstm_model.py": {
+      "sha256_16": "a03ca15362dd2377",
+      "bytes": 2683
+    },
+    "models/prophet.py": {
+      "sha256_16": "4adba21c886b028a",
+      "bytes": 1241
+    },
+    "models/sarima.py": {
+      "sha256_16": "e5f7ec6441114cf4",
+      "bytes": 1100
+    },
+    "models/xgboost_model.py": {
+      "sha256_16": "58282896acf719bc",
+      "bytes": 2986
+    },
+    "evaluation/harness.py": {
+      "sha256_16": "fcea874a07dfc5db",
+      "bytes": 8029
+    },
+    "evaluation/metrics.py": {
+      "sha256_16": "4f226f7ff7e11ab9",
+      "bytes": 4713
+    }
+  },
+  "methods_scored": [
+    "naive",
+    "linear_drift",
+    "cagr",
+    "ets_damped",
+    "ensemble",
+    "SARIMA",
+    "XGBoost",
+    "Prophet",
+    "LSTM",
+    "egy_avg"
+  ],
+  "methods_unavailable": {},
+  "rows": {
+    "backtest_pairs": 1100,
+    "coverage_pairs": 550
+  },
+  "headline": {
+    "best_recursive_MAE": {
+      "method": "SARIMA",
+      "MAE": 9.983,
+      "sMAPE": 4.54,
+      "MASE": 1.531
+    },
+    "best_direct_MAE": {
+      "method": "LSTM",
+      "MAE": 9.439
+    },
+    "n_significant_differences": 11,
+    "n_comparisons": 18
+  },
+  "outputs": [
+    ".cache",
+    "README.md",
+    "RESULTS.md",
+    "data_quality.csv",
+    "data_quality_egypt.csv",
+    "data_quality_summary.json",
+    "egypt_forecasts.csv",
+    "egypt_forecasts_recursive.csv",
+    "egypt_metrics.csv",
+    "eval_coverage.csv",
+    "eval_horizon_direct.csv",
+    "eval_horizon_recursive.csv",
+    "eval_implied_growth.csv",
+    "eval_sensitivity_window.csv",
+    "eval_significance.csv",
+    "eval_summary.csv",
+    "figures",
+    "future.csv",
+    "manifest.json",
+    "run_timings.json"
+  ]
+}

@@ -1,0 +1,66 @@
+# .streamlit/config.toml
+# ---------------------------------------------------------------------------
+# الثيم والخط. كل مفتاح هنا موجود في Streamlit 1.60.0، ومتحقّق بـ
+# `python -m streamlit config show` على النسخة دي بالظبط.
+#
+# قبل ما تلزق الملف: عندك بالفعل .streamlit/config.toml. خد اللي تحت وضيفه
+# على اللي موجود، ومتكررش [theme] مرتين في نفس الملف (TOML بيرفض التكرار).
+#
+# اللي بيتغيّر فعلياً عندك، واللي مش بيتغيّر:
+# - backgroundColor / secondaryBackgroundColor: مش هيبانوا في الصفحة الرئيسية،
+#   لأن بلوك الـ CSS في app.py بيفرض تدرج على .stApp بـ !important. هيبانوا في
+#   الحاويات والـ expanders والجداول والهيدر، وهي اللي هتاخد نفس كحلي المشروع.
+# - primaryColor: بيغيّر حلقة التركيز (focus ring)، السلايدر، ومربعات الاختيار.
+#   #00d4ff هو نفس لونك، فالنتيجة اتساق مش تغيير.
+# - baseRadius / buttonRadius: بتغيّر استدارة الأدوات. صناديق الاختيار في
+#   السايدبار مستثناة، لأن CSS بتاعك مثبتها أبيض بـ 8px.
+# - font: مش هيغيّر شكل النص، لأن عندك font-family: Cairo !important في
+#   app.py. وجوده هنا شبكة أمان لو البلوك ده اتشال يوم من الأيام.
+# - enableStaticServing = true: مطلوب عشان ملفات الخط تتحمّل. الافتراضي في
+#   1.60.0 هو false، فلو انت مش مفعّله، الـ @font-face في app.py بيروح لـ 404
+#   والنص بيقع على خط النظام من غير أي رسالة خطأ. تأكد في تبويب Network إن
+#   cairo-arabic.woff2 بيرجع 200.
+# ---------------------------------------------------------------------------
+
+[theme]
+base = "dark"
+primaryColor = "#00d4ff"
+backgroundColor = "#0b1e42"
+secondaryBackgroundColor = "#08152e"
+textColor = "#eaf6ff"
+borderColor = "#12325c"
+dataframeBorderColor = "#12325c"
+baseRadius = "14px"
+buttonRadius = "10px"
+showWidgetBorder = true
+showSidebarBorder = true
+
+# نفس عائلة الخط اللي في @font-face بتاعك، بس معلنة في الإعدادات.
+# المسار نسبي لجذر المشروع (اللي بتشغّل منه streamlit).
+font = "Cairo"
+
+[[theme.fontFaces]]
+family = "Cairo"
+url = "app/static/fonts/cairo-arabic.woff2"
+weight = "400"
+style = "normal"
+unicodeRange = "U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC"
+
+[[theme.fontFaces]]
+family = "Cairo"
+url = "app/static/fonts/cairo-latin.woff2"
+weight = "400"
+style = "normal"
+unicodeRange = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD"
+
+[server]
+# مطلوب لتحميل ملفات الخط من app/static، وبيخدم كمان أي ملف ثابت تاني عندك.
+enableStaticServing = true
+
+[client]
+# بيقلل زحمة شريط الأدوات وقت العرض. القيمة الافتراضية "auto".
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
