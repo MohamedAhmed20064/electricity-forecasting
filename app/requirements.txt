@@ -4,7 +4,7 @@
 streamlit==1.60.0
 plotly==7.2.0
 pandas==2.3.3
-numpy==2.2.6
+numpy>=2.2.6,<2.4   # 2.2.6 مالهاش wheel لبايثون 3.14: بتتبني من السورس وبتاخد 45 دقيقة
 matplotlib==3.10.9
 openpyxl==3.1.5
 scikit-learn==1.7.2   # XGBRegressor بيحتاجها (xgboost مش بيستدعيها لوحده)
