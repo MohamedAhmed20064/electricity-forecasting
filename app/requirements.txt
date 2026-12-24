@@ -13,7 +13,7 @@ scikit-learn==1.7.2   # XGBRegressor بيحتاجها (xgboost مش بيستدع
 xgboost==3.2.0
 prophet==1.6.0
 statsmodels==0.15.0
-tensorflow==2.22.0     # لو مش محتاج LSTM: شيله وحط tensorflow-cpu (أخف بكتير)
+tensorflow-cpu==2.22.0     # نسخة CPU: نفس موديول tensorflow، من غير مكتبات كودا (أخف بـ٣٢٠ ميجا)
 
 # (اتشالوا لأنهم مش مستخدمين في الكود: torch, holidays, seaborn)
 
@@ -21,3 +21,4 @@ tensorflow==2.22.0     # لو مش محتاج LSTM: شيله وحط tensorflow-c
 fpdf2==2.8.9
 uharfbuzz==0.53.0
 pillow==12.3.0   # app/make_globe_texture.py بيستورد PIL مباشرة (كان جاي transitively من streamlit)
+
