@@ -1,0 +1,23 @@
+# الواجهة
+# streamlit مثبّت عن قصد: ستايل الـCSS المخصص في app.py متوافق مع النسخة دي،
+# وأي نسخة أحدث بتغيّر شكل مربع اختيار الدول في الشريط الجانبي.
+streamlit==1.60.0
+plotly==7.2.0
+pandas==2.3.3
+numpy==2.2.6
+matplotlib==3.10.9
+openpyxl==3.1.5
+scikit-learn==1.7.2   # XGBRegressor بيحتاجها (xgboost مش بيستدعيها لوحده)
+
+# موديلات مصر
+xgboost==3.2.0
+prophet==1.6.0
+statsmodels==0.15.0
+tensorflow==2.22.0     # لو مش محتاج LSTM: شيله وحط tensorflow-cpu (أخف بكتير)
+
+# (اتشالوا لأنهم مش مستخدمين في الكود: torch, holidays, seaborn)
+
+# تقرير PDF: تشكيل عربي حقيقي عن طريق HarfBuzz (مش reshaper + عكس)
+fpdf2==2.8.9
+uharfbuzz==0.53.0
+pillow==12.3.0   # app/make_globe_texture.py بيستورد PIL مباشرة (كان جاي transitively من streamlit)
