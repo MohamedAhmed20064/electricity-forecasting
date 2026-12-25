@@ -2127,7 +2127,17 @@ with t_eval:
         _figs = [f for f in _EVAL_FIGS if os.path.exists(os.path.join(_EVAL_DIR, "figures", f))]
         if _figs:
             for _f in _figs:
-                st.image(os.path.join(_EVAL_DIR, "figures", _f), use_container_width=True)
+                # الصور بتتحقن base64 جوه الصفحة بدل مسار st.image: على الاستضافة
+                # مسار الوسائط بيرجع 500 والصور بتطلع مربعات فاضية.
+                try:
+                    import base64 as _b64mod
+                    with open(os.path.join(_EVAL_DIR, "figures", _f), "rb") as _fh:
+                        _b64 = _b64mod.b64encode(_fh.read()).decode()
+                    st.markdown(f'<img src="data:image/png;base64,{_b64}" alt="{_f}" '
+                                'style="width:100%;height:auto;display:block;margin:0 0 12px">',
+                                unsafe_allow_html=True)
+                except Exception:
+                    st.image(os.path.join(_EVAL_DIR, "figures", _f), use_container_width=True)
         else:
             st.caption("الرسومات بتتولد مع `python run_evaluation.py` في results/figures/.")
 
