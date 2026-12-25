@@ -1958,6 +1958,9 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
 
   function onMapClick(p) {
     if (!(p && p.name && (p.componentType === 'series' || p.seriesType === 'map' || p.seriesType === 'map3D'))) { return; }
+    // ضغطة اللمس في 3D والكرة بتتعالج في pointerup فوق، فلو وصل click من لمس
+    // (متصفحات بتوصّله) بنتجاهله عشان الضغطة ماتتحسبش مرتين.
+    if ((view3d || viewGlobe) && p.event && p.event.zrByTouch) { return; }
     var c = byMap[p.name];
     var wasLong = longFired;
     longFired = false;        // الضغطة المطوّلة بتتستهلك مرة واحدة
@@ -1982,20 +1985,67 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   // الضغطة المطوّلة في 3D والكرة: map3D و globe مفيهمش تحويل من بكسل لإحداثيات،
   // فبنقيس مدة الضغط على الحاوية، ولما ECharts يبعت click بعد رفع الصباع بنبقى
   // عارفين الدولة من اسم الحدث ونضيف قارتها بدل الدولة نفسها.
+  // الدولة اللي تحت الصباع في 3D والكرة. الاتنين مفيهمش تحويل من بكسل لإحداثيات
+  // زي الخريطة المسطّحة، فبنستخدم نفس الـ picking بتاع echarts-gl: بنبعت له حركة
+  // صباع عند النقطة (هو بيسجّل رقم الدولة على الجسم وقت الحركة بس)، وبعدين
+  // بنقرا الهدف اللي تحت النقطة.
+  function countryAtGL(el, ch, clientX, clientY) {
+    if (!ch) { return null; }
+    var layers = ch.getZr().painter.getLayers();
+    var layer = null;
+    for (var k in layers) {
+      if (layers[k] && typeof layers[k].pickObject === 'function') { layer = layers[k]; break; }
+    }
+    if (!layer) { return null; }
+    var box = el.getBoundingClientRect();
+    var x = clientX - box.left, y = clientY - box.top;
+    try {
+      layer.onmousemove({
+        offsetX: x, offsetY: y,
+        event: { offsetX: x, offsetY: y, zrX: x, zrY: y, type: 'mousemove' }
+      });
+    } catch (err) { return null; }
+    var hit = layer.pickObject(x, y);
+    var di = hit && hit.target ? hit.target.dataIndex : -1;
+    if (!(di >= 0)) { return null; }
+    var data = ch.getOption().series[0].data || [];
+    var item = data[di];
+    return item && item.name ? (byMap[item.name] || null) : null;
+  }
+
+  // ضغطة اللمس في 3D والكرة: ECharts بيوصّل ضغطة الموبايل من حدث اللمس بنوع
+  // touchend مش click، فحدث click مبيطلعش من الرسمين أصلاً (الخريطة 2D شغالة
+  // لأن ECharts نفسه بيقرا الهدف من zrender). فبنقرا الدولة هنا من نفس
+  // pointer events اللي بنقيس بيها الضغطة المطوّلة: ضغطة قصيرة تختار الدولة،
+  // والضغطة المطوّلة تضيف قارتها. الماوس بيفضل على مسار click العادي.
   var press3d = null;
   [map3dEl, globeEl].forEach(function (el) {
     el.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) { return; }
-      press3d = { t: Date.now(), x: e.clientX, y: e.clientY, moved: false };
+      if (press3d && press3d.id !== e.pointerId) { press3d.moved = true; return; }  // صباع تاني = زوم
+      press3d = { id: e.pointerId, t: Date.now(), x: e.clientX, y: e.clientY, moved: false };
     });
     el.addEventListener('pointermove', function (e) {
       if (!press3d) { return; }
-      if (Math.abs(e.clientX - press3d.x) > 12 || Math.abs(e.clientY - press3d.y) > 12) { press3d.moved = true; }
+      if (Math.abs(e.clientX - press3d.x) > PRESS_SLOP || Math.abs(e.clientY - press3d.y) > PRESS_SLOP) {
+        press3d.moved = true;
+      }
     });
-    el.addEventListener('pointerup', function () {
+    el.addEventListener('pointerup', function (e) {
       if (!press3d) { return; }
-      if (!press3d.moved && Date.now() - press3d.t >= 600) { longFired = true; }
+      var p = press3d;
       press3d = null;
+      if (p.moved || e.pointerType === 'mouse') { return; }   // لف/زوم أو ماوس
+      var c = countryAtGL(el, el === map3dEl ? chart3d : chartGlobe, e.clientX, e.clientY);
+      if (!c) { return; }
+      longFired = false;
+      if (Date.now() - p.t >= LONG_MS) {
+        addContinent(c);
+      } else {
+        toggleSlot({ key: 'c:' + c.name, label: c.name, kind: 'country', data: c });
+        showCountry(c.map);
+      }
+      setTimeout(syncMapSel, 0);
     });
     el.addEventListener('pointercancel', function () { press3d = null; });
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
