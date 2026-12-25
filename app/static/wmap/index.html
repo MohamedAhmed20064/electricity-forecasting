@@ -1252,21 +1252,117 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
     };
   }
 
+  // ---------------------- تبديل العروض من غير ما الخريطة تبقى بيضا ----------------------
+  // السبب: كل عرض WebGL (3D والكرة) بيمسك سياق رسم لوحده، والكود كان بيعمل
+  // resize لكل الرسمات حتى المخفية (display:none). الحاوية المخفية مقاسها صفر،
+  // فكانفس WebGL بيقعد بعرض صفر، وكروم على الموبايل بيسيب السياق في الحالة دي
+  // (وكمان لما يبقى فيه أكتر من سياق شغال). ومكتبة echarts-gl مبتمسكش حدث
+  // ضياع السياق خالص، فالمجسّم/الكرة بيفضلوا كانفس أبيض للأبد.
+  // الحل: سياق WebGL واحد شغال في أي وقت (اللي بنسيبه بيتفك)، مفيش resize على
+  // حاوية مخفية، ولو السياق ضاع بأي سبب بنعيد بناء الرسم من الأول.
+  function isLive(el) { return !!(el && el.clientWidth > 0 && el.clientHeight > 0); }
+
+  function safeResize(ch, el) { if (ch && isLive(el)) { ch.resize(); } }
+
+  // تفكيك الرسم بيسيب سياق WebGL حيّ لحد ما المتصفح ينضفه، وكروم بيدّي
+  // الصفحة عدد محدود من السياقات. فبنقفل السياق بنفسنا قبل الحذف.
+  function dropChart(ch) {
+    if (!ch) { return; }
+    try {
+      var dom = ch.getDom && ch.getDom();
+      if (dom) {
+        Array.prototype.forEach.call(dom.querySelectorAll('canvas'), function (cv) {
+          cv.__dropping = true;      // مش ضياع سياق مفاجئ: ده إحنا اللي بنقفله
+          ['webgl2', 'webgl', 'experimental-webgl'].forEach(function (t) {
+            try {
+              var gl = cv.getContext(t);
+              var ext = gl && gl.getExtension('WEBGL_lose_context');
+              if (ext) { ext.loseContext(); }
+            } catch (e) {}
+          });
+        });
+      }
+    } catch (e) {}
+    try { ch.dispose(); } catch (e) {}
+  }
+
+  function watchGL(el, onLost) {
+    Array.prototype.forEach.call(el.querySelectorAll('canvas'), function (cv) {
+      if (cv.__glWatched) { return; }
+      cv.__glWatched = true;
+      cv.addEventListener('webglcontextlost', function (e) {
+        e.preventDefault();     // من غيرها الكانفس مايرجعش تاني
+        if (cv.__dropping) { return; }
+        onLost();
+      });
+    });
+  }
+
+  // لو الجهاز نفسه مش قادر يفتح سياق رسم، منلفّش في حلقة إعادة بناء
+  var glRebuilds = 0;
+
+  function glFailed() {
+    note3d('المتصفح مش قادر يفتح رسم WebGL دلوقتي. اقفل الصفحة وافتحها تاني، '
+      + 'أو استخدم خريطة 2D لحد ما.', true);
+  }
+
+  function build3d() {
+    if (!isLive(map3dEl)) { return false; }     // مخفية: هتتبني أول ما تظهر
+    dropChart(chart3d);
+    chart3d = null;
+    map3dEl.innerHTML = '';
+    chart3d = echarts.init(map3dEl, null, { renderer: 'canvas' });
+    chart3d.setOption(option3d());
+    chart3d.on('click', onMapClick);
+    watchGL(map3dEl, function () {
+      if (++glRebuilds > 3) { chart3d = null; glFailed(); return; }
+      setTimeout(function () { if (view3d) { build3d(); syncMapSel(); } }, 60);
+    });
+    return true;
+  }
+
+  function buildGlobe() {
+    if (!isLive(globeEl)) { return false; }
+    dropChart(chartGlobe);
+    chartGlobe = null;
+    globeEl.innerHTML = '';
+    chartGlobe = echarts.init(globeEl, null, { renderer: 'canvas' });
+    chartGlobe.setOption(optionGlobe());
+    chartGlobe.on('click', onMapClick);
+    globeFc = false;                            // لون الهالة بيتحسب من جديد
+    watchGL(globeEl, function () {
+      if (++glRebuilds > 3) { chartGlobe = null; glFailed(); return; }
+      setTimeout(function () { if (viewGlobe) { buildGlobe(); syncMapSel(); } }, 60);
+    });
+    return true;
+  }
+
   function showView(next) {
     view3d = next === '3d';
     viewGlobe = next === 'globe';
+    glRebuilds = 0;
     document.getElementById('v-2d').className = next === '2d' ? 'on' : '';
     document.getElementById('v-3d').className = next === '3d' ? 'on' : '';
     document.getElementById('v-globe').className = next === 'globe' ? 'on' : '';
     mapEl.style.display = next === '2d' ? 'block' : 'none';
     map3dEl.style.display = next === '3d' ? 'block' : 'none';
     globeEl.style.display = next === 'globe' ? 'block' : 'none';
-    if (view3d && chart3d) { chart3d.resize(); }
-    if (viewGlobe && chartGlobe) { chartGlobe.resize(); }
+    // سياق WebGL واحد بس في الصفحة: العرض اللي بنسيبه بيتفك
+    if (!view3d) { dropChart(chart3d); chart3d = null; }
+    if (!viewGlobe) { dropChart(chartGlobe); chartGlobe = null; }
+    if (view3d) { safeResize(chart3d, map3dEl); }
+    else if (viewGlobe) { safeResize(chartGlobe, globeEl); }
+    else { safeResize(chart, mapEl); }
   }
 
   function enter3d() {
-    if (glState === 'ready') { showView('3d'); note3d(''); return; }
+    if (glState === 'ready') {
+      note3d('');
+      showView('3d');
+      build3d();
+      syncMapSel();
+      return;
+    }
     note3d('بنجهّز العرض المجسّم...');
     loadGL().then(function (ok) {
       if (!ok) {
@@ -1277,13 +1373,7 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
       }
       note3d('');
       showView('3d');
-      if (!chart3d) {
-        chart3d = echarts.init(map3dEl, null, { renderer: 'canvas' });
-        chart3d.setOption(option3d());
-        chart3d.on('click', onMapClick);
-      } else {
-        chart3d.resize();
-      }
+      build3d();
       syncMapSel();
     });
   }
@@ -1313,7 +1403,12 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
   function enterGlobe() {
     if (glState === 'ready' && texState === 'ready') {
       showView('globe');
-      note3d(GL_HINT, false);
+      note3d(globeTex
+        ? GL_HINT
+        : 'صورة سطح الكرة (app/static/vendor/globe_earth.png) مش متاحة، فالكرة بتظهر بلون واحد — شغّل app/make_globe_texture.py.', !globeTex);
+      buildGlobe();
+      tlPaint();
+      syncMapSel();
       return;
     }
     note3d('بنجهّز الكرة الأرضية...');
@@ -1330,13 +1425,8 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
         note3d(globeTex
           ? GL_HINT
           : 'صورة سطح الكرة (app/static/vendor/globe_earth.png) مش متاحة، فالكرة بتظهر بلون واحد — شغّل app/make_globe_texture.py.', !globeTex);
-        if (!chartGlobe) {
-          chartGlobe = echarts.init(globeEl, null, { renderer: 'canvas' });
-          chartGlobe.setOption(optionGlobe());
-          chartGlobe.on('click', onMapClick);
-        } else {
-          chartGlobe.resize();
-        }
+        buildGlobe();
+        tlPaint();
         syncMapSel();
       });
     });
@@ -2163,22 +2253,19 @@ var Fr={},Gr={};var Wr,Hr=function(){function t(t,e,n){var i=this;this._sleepAft
     send('streamlit:setFrameHeight', { height: 1150 });
   }
 
-  window.addEventListener('resize', function () {
-    chart.resize();
-    if (chart3d) { chart3d.resize(); }
-    if (chartGlobe) { chartGlobe.resize(); }
-    pchart.resize();
-    cchart.resize();
-  });
+  function resizeVisible() {
+    // المخفي مقاسه صفر، وresize عليه بيسيب كانفس WebGL بعرض صفر
+    safeResize(chart, mapEl);
+    safeResize(chart3d, map3dEl);
+    safeResize(chartGlobe, globeEl);
+    safeResize(pchart, document.getElementById('pchart'));
+    safeResize(cchart, document.getElementById('cchart'));
+  }
+
+  window.addEventListener('resize', resizeVisible);
   // تاب مش ظاهر عند التحميل بيبقى مقاسه صفر، فلما يظهر بنعيد القياس
   if (window.ResizeObserver) {
-    var ro = new ResizeObserver(function () {
-      chart.resize();
-      if (chart3d) { chart3d.resize(); }
-      if (chartGlobe) { chartGlobe.resize(); }
-      pchart.resize();
-      cchart.resize();
-    });
+    var ro = new ResizeObserver(resizeVisible);
     ro.observe(root);
     ro.observe(document.getElementById('pchart'));
     ro.observe(document.getElementById('panel'));
