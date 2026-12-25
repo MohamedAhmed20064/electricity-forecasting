@@ -1036,6 +1036,7 @@ if _cv_labels is not None and _cv_labels != _seen:
     st.session_state["_wmap_seen"] = _cv_labels
 st.session_state["sel"] = [c for c in st.session_state["sel"] if c in opts]
 selected = st.multiselect(f"اختر الدول / القارات (حتى {MAX_SEL}):", opts, key="sel", max_selections=MAX_SEL,
+                          placeholder="اكتب اسم الدولة أو القارة…",
                           format_func=lambda c: f"{flag(meta[c]['iso']) if c not in REGIONS else '🌍'} {c}")
 _map_slot = st.container()   # الخريطة بتترسم هنا بعد ما طريقة التنبؤ والسنة يتحددوا
 
@@ -2083,7 +2084,7 @@ with t_eval:
         if _rec is not None and len(_rec):
             _cols = [c for c in ["method", "n_pairs", "MAE", "RMSE", "bias", "sMAPE %", "MASE",
                                  "skill_vs_naive_MAE"] if c in _rec.columns]
-            dtable(_rec[_cols].round(3))
+            dtable(_rec[_cols].round(3).rename(columns={"method": "الطريقة"}))
             st.caption("MASE = الخطأ مقسوم على خطأ naive على نفس نافذة التدريب؛ أقل من 1 معناه "
                        "أحسن من «السنة الجاية زي السنة دي». skill = نسبة تقليل الخطأ عن naive.")
 
@@ -2115,8 +2116,11 @@ with t_eval:
             st.markdown("#### 5) التوقع مقابل التاريخ")
             _cols = [c for c in ["method", "last_actual", "forecast", "implied_cagr_pct",
                                  "cagr_10y_pct", "cagr_20y_pct"] if c in _gro.columns]
-            dtable(_gro[_cols].round(2))
-            st.caption("implied_cagr_pct = النمو السنوي اللي التوقع بيفترضه 2025→2035، "
+            dtable(_gro[_cols].round(2).rename(columns={
+                "method": "الطريقة", "last_actual": "آخر قيمة فعلية", "forecast": "التوقع",
+                "implied_cagr_pct": "النمو السنوي الضمني %",
+                "cagr_10y_pct": "CAGR آخر 10 سنين %", "cagr_20y_pct": "CAGR آخر 20 سنة %"}))
+            st.caption("النمو السنوي الضمني = النمو السنوي اللي التوقع بيفترضه 2025→2035، "
                        "وجنبه اللي حصل فعلاً في آخر 10 و20 سنة.")
 
         st.markdown("#### 6) الرسومات")
