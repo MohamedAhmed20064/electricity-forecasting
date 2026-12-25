@@ -1031,13 +1031,19 @@ _cv = st.session_state.get("wmap")
 _cv_labels = ([it.get("label") for it in _cv.get("selection", [])
                if isinstance(it, dict) and it.get("label") in opts] if isinstance(_cv, dict) else None)
 _seen = st.session_state.get("_wmap_seen")
-if _cv_labels is not None and _cv_labels != _seen:
+# الخريطة بترجّع آخر اختيار استلمته. لو القيمة اللي راجعة هي نفس اللي إحنا
+# بعتناها في الرن اللي فات، يبقى دي صدى مش تغيير من المستخدم — وساعتها مينفعش
+# نكتبها فوق اختيار اتغيّر في نفس الرن (زي زرار «أضف كل القارات»، اللي كان
+# بيرجع فاضي لأنه اتكتب فوقه صدى الخريطة القديم).
+_sent = st.session_state.get("_wmap_sent")
+if _cv_labels is not None and _cv_labels != _seen and _cv_labels != _sent:
     st.session_state["sel"] = list(_cv_labels)      # الخريطة هي اللي غيّرت الاختيار
     st.session_state["_wmap_seen"] = _cv_labels
 st.session_state["sel"] = [c for c in st.session_state["sel"] if c in opts]
 selected = st.multiselect(f"اختر الدول / القارات (حتى {MAX_SEL}):", opts, key="sel", max_selections=MAX_SEL,
                           placeholder="اكتب اسم الدولة أو القارة…",
                           format_func=lambda c: f"{flag(meta[c]['iso']) if c not in REGIONS else '🌍'} {c}")
+st.session_state["_wmap_sent"] = list(selected)   # اللي الخريطة هتستلمه في الرن ده
 _map_slot = st.container()   # الخريطة بتترسم هنا بعد ما طريقة التنبؤ والسنة يتحددوا
 
 # عناصر التحكم في الصفحة الرئيسية (زي الشكل الأصلي بالظبط)
