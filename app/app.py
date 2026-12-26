@@ -1020,7 +1020,6 @@ st.markdown("<div class='header-subtitle'>اختر عدة دول أو قارات
  
 with st.sidebar:
     st.header("🎛️ لوحة التحكم")
-    all_mode = st.toggle("🌍 كل الدول (سباق متحرك)", value=False, help=f"ترتيب كل الدول عبر السنوات حتى {FC_END}")
     kind = st.radio("نوع الكيانات", ["الكل", "دول فقط", "قارات ومناطق فقط"], horizontal=True)
     opts = [c for c in series if kind == "الكل" or (kind == "دول فقط") == meta[c]["country"]]
     opts = [c for c in REGIONS if c in opts] + sorted(c for c in opts if c not in REGIONS)
@@ -1232,65 +1231,6 @@ def egypt_band_payload(m, T):
     }
 
 
-if all_mode:
-    names = [c for c in series if meta[c]["country"]]
-    fa = all_forecasts(method, egy_key, FC_END)
- 
-    def val(c, y):
-        s = series[c]
-        if y < s.index[0]:
-            return 0.0
-        if y <= s.index[-1]:
-            return float(s.loc[y])
-        return float(fa[c].iloc[min(y - int(s.index[-1]), len(fa[c])) - 1])
- 
-    yrs, TOP = list(range(2000, FC_END + 1)), 12
-    colr = {c: f"hsl({i * 47 % 360},75%,50%)" for i, c in enumerate(names)}
-    frames, xmax = [], 1.0
-    for y in yrs:
-        top = sorted(((val(c, y), c) for c in names), reverse=True)[:TOP][::-1]
-        xmax = max(xmax, top[-1][0])
-        lab = [f"{flag(meta[c]['iso'])} {c}" for _, c in top]
-        frames.append(go.Frame(name=str(y), layout=dict(title_text=f"<b>أكبر {TOP} دولة في استهلاك الكهرباء — {y}"
-                                                                    + (" (تنبؤ)" if y > G else "") + "</b>"),
-                               data=[go.Bar(x=[v for v, _ in top], y=lab, orientation="h",
-                                            marker_color=[colr[c] for _, c in top],
-                                            text=[f"{v:,.0f}" for v, _ in top], textposition="outside")]))
-    fig = go.Figure(data=frames[0].data, frames=frames)
-    fig.update_layout(
-        title=dict(text=frames[0].layout.title.text, font=dict(color="#0d47a1", size=20)), height=640,
-        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(255,255,255,0.7)", showlegend=False,
-        xaxis=dict(range=[0, xmax * 1.18], title="TWh"), yaxis=dict(tickfont=dict(size=14)),
-        updatemenus=[dict(type="buttons", x=0.0, y=-0.12, buttons=[
-            dict(label="▶ تشغيل", method="animate", args=[None, {"frame": {"duration": 650, "redraw": True},
-                                                               "fromcurrent": True, "transition": {"duration": 350}}]),
-            dict(label="⏸ إيقاف", method="animate", args=[[None], {"frame": {"duration": 0}, "mode": "immediate"}])])],
-        sliders=[dict(x=0.12, len=0.88, y=-0.1, currentvalue=dict(prefix="السنة: "),
-                      steps=[dict(method="animate", label=str(y) + ("*" if y > G else ""),
-                                  args=[[str(y)], {"mode": "immediate", "frame": {"duration": 0, "redraw": True},
-                                                   "transition": {"duration": 300}}]) for y in yrs])])
-    st.plotly_chart(fig, use_container_width=True)
-    st.caption(f"* سنوات بعد {G} هي تنبؤ بطريقة «{METHODS[method]}». اضغط ▶ أو حرّك شريط السنوات.")
- 
-    rows = []
-    for c in names:
-        s, f = series[c], fa[c]
-        vT = float(f.loc[T]) if T in f.index else float(f.iloc[-1])
-        ny = max(1, T - int(s.index[-1]))
-        rows.append({"الدولة": f"{flag(meta[c]['iso'])} {c}", f"آخر قيمة ({int(s.index[-1])})": s.iloc[-1],
-                     f"المتوقع {T}": vT, "التغير %": 100 * (vT / s.iloc[-1] - 1),
-                     "نمو سنوي %": 100 * ((vT / s.iloc[-1]) ** (1 / ny) - 1)})
-    allt = pd.DataFrame(rows).set_index("الدولة")
-    a, b = st.columns(2)
-    a.subheader(f"🚀 الأسرع نمواً حتى {T}")
-    _scols = ["التغير %", "نمو سنوي %"]
-    a.markdown(dtable(allt.sort_values("نمو سنوي %", ascending=False).head(10).round(2).reset_index(), sign_cols=_scols, show=False), unsafe_allow_html=True)
-    b.subheader(f"🏆 الأعلى استهلاكاً في {T}")
-    b.markdown(dtable(allt.sort_values(f"المتوقع {T}", ascending=False).head(10).round(2).reset_index(), sign_cols=_scols, show=False), unsafe_allow_html=True)
-    st.subheader("📋 كل الدول")
-    dtable(allt.round(2).reset_index(), sign_cols=_scols)
-    st.download_button("📄 تصدير كل الدول CSV", allt.to_csv().encode("utf-8-sig"), "all_countries_forecast.csv", "text/csv")
-    st.stop()
 
 
  
