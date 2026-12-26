@@ -221,6 +221,48 @@ def render_metric_counter():
     components.html(_COUNTER_HTML, height=0, scrolling=False)
 
 
+_UI_TEXT_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>
+<script>
+(function () {
+  // كلمتين Streamlit بيجيبهم إنجليزي جوه واجهة عربية: خيار «Select all» في قائمة
+  // اختيار الدول، ورسالة الحد الأقصى لما تحاول تختار حادية عشر. بنستبدل النص
+  // بس — نفس العنصر ونفس المكان ونفس الوظيفة، مفيش أي تغيير في السلوك.
+  var W = window.parent, D = W.document;
+  var RULES = [
+    [/^\s*Select all\s*$/, function () { return 'تحديد الكل'; }],
+    [/^\s*You can only select up to (\d+) options?\.?\s*Remove an option first\.?\s*$/,
+     function (m) { return 'أقصى عدد ' + m[1] + ' اختيارات — امسح واحد الأول.'; }]
+  ];
+  var timer = null;
+  function scan() {
+    var els = D.querySelectorAll('li[role="option"], [role="option"], p, span');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.childElementCount) { continue; }
+      var t = el.textContent;
+      if (!t || t.length > 90) { continue; }
+      for (var j = 0; j < RULES.length; j++) {
+        var m = RULES[j][0].exec(t);
+        if (m) { el.textContent = RULES[j][1](m); break; }
+      }
+    }
+  }
+  function later() {
+    if (timer) { return; }
+    timer = W.setTimeout(function () { timer = null; scan(); }, 80);
+  }
+  try { new W.MutationObserver(later).observe(D.body, { subtree: true, childList: true, characterData: true }); }
+  catch (e) { return; }
+  scan();
+})();
+</script></body></html>"""
+
+
+def render_ui_text():
+    """تعريب الكلمتين اللي جايين من Streamlit نفسه (Select all + رسالة الحد الأقصى)."""
+    components.html(_UI_TEXT_HTML, height=0, scrolling=False)
+
+
 def render_slider_style():
     """تنسيق شرائح التمرير على ألوان التطبيق (سماوي + مقبض دايرة)."""
     components.html(

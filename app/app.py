@@ -29,6 +29,7 @@ from models import sarima
 from echarts_components import (render_bar_race, render_confidence_band, render_world_map, render_metric_counter,
                                 render_sign_colors,
                                 render_slider_style,
+                                render_ui_text,
                                 world_name)
 from echarts_lines import line_chart
 from ui_style import dtable, pct_bars
@@ -649,6 +650,8 @@ render_metric_counter()
 render_sign_colors()
 # شرائح التمرير (سنة الهدف + محاكي الصدمات) على ألوان التطبيق — تنسيق فقط.
 render_slider_style()
+# تعريب الكلمتين الجايين من Streamlit نفسه: «Select all» ورسالة الحد الأقصى.
+render_ui_text()
  
 METHODS = {"ensemble": "المتوسط (Holt + اتجاه خطي)", "linear_drift": "اتجاه خطي", "ets_damped": "Holt Damped",
            "cagr": "نمو سنوي مركب CAGR", "naive": "Naive (آخر قيمة)"}
@@ -684,6 +687,8 @@ def flag(iso):
         return "🌐"
     if iso.startswith("OWID"):
         return "🌍"
+    if iso.strip().upper() == "XK":          # كوسوفو: كود غير رسمي، والعلم بيتعرض بيه
+        return "🇽🇰"
     a2 = ISO3_TO_ISO2.get(iso.strip().upper())
     if not a2:
         return "🌐"
@@ -714,7 +719,10 @@ def build(d):
         if len(s) >= 11 and s.index[-1] >= ymax - 2:
             iso = g["iso_code"].dropna().iloc[0] if g["iso_code"].notna().any() else None
             series[c] = s.tail(30)
-            meta[c] = {"iso": iso, "country": bool(iso) or c == "Kosovo"}
+            # كوسوفو مالهاش كود ISO رسمي في بيانات OWID، فبنستخدم XK (الكود
+            # المتعارف عليه) عشان علمها يظهر زي باقي الدول بدل الكرة الأرضية.
+            meta[c] = {"iso": iso or ("XK" if c == "Kosovo" else None),
+                       "country": bool(iso) or c == "Kosovo"}
     return series, meta
  
  
