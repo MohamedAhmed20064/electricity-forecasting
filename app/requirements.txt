@@ -18,10 +18,6 @@ tensorflow-cpu==2.22.0     # نسخة CPU: نفس موديول tensorflow، من
 # (اتشالوا لأنهم مش مستخدمين في الكود: torch, holidays, seaborn)
 
 # تقرير PDF: تشكيل عربي حقيقي عن طريق HarfBuzz (مش reshaper + عكس)
-# تشكيل العربي في رسومات run_evaluation.py (التابات بتعرض الـPNG الجاهزة،
-# فالمكتبتين دول مش محتاجينهم وقت التشغيل — بس عشان إعادة توليد الرسومات تشتغل)
-arabic-reshaper==3.0.0
-python-bidi==0.6.6
 fpdf2==2.8.9
 uharfbuzz==0.53.0
 pillow==12.3.0   # app/make_globe_texture.py بيستورد PIL مباشرة (كان جاي transitively من streamlit)
