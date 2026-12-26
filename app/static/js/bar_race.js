@@ -237,10 +237,23 @@
       return String.fromCodePoint(127397 + ch.charCodeAt(0));
     });
   }
+  // لوحة ألوان مختارة، مش محسوبة من الاسم: كل دولة ليها تدرّج ثابت (غامق ← فاتح)
+  // على مدار كل السنين، فالعين تتابع نفس اللون وهي بتتحرك لفوق وتحت.
+  var PALETTE = [
+    ['#ff4d6d', '#ff9e7a'], ['#4facfe', '#7ef9ff'], ['#43e97b', '#b6ff7a'],
+    ['#f7971e', '#ffd200'], ['#a18cd1', '#fbc2eb'], ['#00c6ff', '#0072ff'],
+    ['#f857a6', '#ff5858'], ['#11998e', '#7ef29d'], ['#fdc830', '#f37335'],
+    ['#654ea3', '#eaafc8'], ['#00b09b', '#96e6a1'], ['#ee9ca7', '#ffdde1'],
+    ['#2193b0', '#6dd5ed'], ['#c94b4b', '#8e2de2'], ['#56ab2f', '#a8e063'],
+    ['#e96443', '#904e95'], ['#2b5876', '#5a4fcf'], ['#ffb347', '#ffcc33']
+  ];
+  var colorIdx = {};
+  names.forEach(function (n, i) { colorIdx[n] = i % PALETTE.length; });
   function colorOf(name) {
-    var h = 0;
-    for (var i = 0; i < name.length; i++) { h = (h * 31 + name.charCodeAt(i)) % 360; }
-    return 'hsl(' + h + ', 78%, 58%)';
+    var c = PALETTE[colorIdx[name] || 0];
+    return new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+      { offset: 0, color: c[0] }, { offset: 1, color: c[1] }
+    ]);
   }
   // اسم الدولة على المحور: علم حقيقي (صورة) بدل الحروف اللاتينية.
   // لو الدولة مش عندها صورة علم، الاسم بيظهر لوحده.
@@ -266,15 +279,29 @@
     return { max: top, interval: step };
   }
 
-  function rowsFor(year) {
+  function rowsAll(year) {
     var rows = [];
     for (var i = 0; i < names.length; i++) {
       var v = lookup[names[i]][year];
       if (v !== null && v !== undefined && v > 0) { rows.push({ name: names[i], value: v }); }
     }
     rows.sort(function (a, b) { return b.value - a.value; });
-    return rows.slice(0, TOP);
+    return rows;
   }
+  function rowsFor(year) { return rowsAll(year).slice(0, TOP); }
+
+  // محور الأسماء ثابت: كل دولة دخلت الـ12 في أي سنة من السنين. لو المحور اتغيّر
+  // كل فريم، الأعمدة بتظهر وتختفي بدل ما تتحرك — عشان كده realtimeSort محتاج
+  // قائمة ثابتة، وهو اللي بيرتّبها بنفسه كل سنة (وهنا الحركة لفوق وتحت بتبان).
+  var axisNames = (function () {
+    var seen = {}, out = [];
+    years.forEach(function (y) {
+      rowsFor(y).forEach(function (r) {
+        if (!seen[r.name]) { seen[r.name] = 1; out.push(r.name); }
+      });
+    });
+    return out;
+  })();
 
   // العرض بيتحدد من مقاس الكونتينر نفسه، مش من window.innerWidth وقت التحميل:
   // التاب لو لسه مخفي وقت التحميل بيبقى مقاسه صفر، فالتخطيط كان بيتحسب غلط
@@ -307,11 +334,12 @@
     },
     yAxis: {
       type: 'category',
-      data: [],
+      data: axisNames,
       inverse: true,
       max: TOP - 1,
       animationDuration: 300,
-      animationDurationUpdate: 300,
+      animationDurationUpdate: STEP * 0.8,
+      animationEasingUpdate: 'quarticOut',
       axisLabel: {
         color: '#ffffff', fontSize: narrow ? 11 : 13.5, fontWeight: 'bold',
         fontFamily: 'Cairo, Tahoma, sans-serif',
@@ -321,18 +349,28 @@
       axisLine: { show: false }
     },
     series: [{
+      // realtimeSort هو اللي بيعمل السباق فعلاً: إيكارتس بيرتّب الأعمدة بنفسه
+      // وبيحرّكها لفوق وتحت بأنيميشن، بدل ما نبعتله ترتيب جاهز كل سنة.
       realtimeSort: true,
       type: 'bar',
       data: [],
-      barMaxWidth: narrow ? 18 : 26,
-      itemStyle: { borderRadius: [0, 6, 6, 0] },
+      showBackground: true,
+      backgroundStyle: { color: 'rgba(255,255,255,0.04)', borderRadius: [0, 9, 9, 0] },
+      barMaxWidth: narrow ? 20 : 30,
+      itemStyle: {
+        borderRadius: [0, 9, 9, 0],
+        shadowBlur: 16, shadowColor: 'rgba(0,0,0,0.35)', shadowOffsetY: 2
+      },
       label: {
         show: true,
         position: 'right',
-        color: '#ffd166',
-        fontWeight: 'bold',
-        fontSize: narrow ? 11 : 12.5,
+        distance: 9,
+        color: '#ffffff',
+        fontWeight: 800,
+        fontSize: narrow ? 11 : 13,
         fontFamily: 'Cairo, Tahoma, sans-serif',
+        textShadowColor: 'rgba(0,0,0,0.85)',
+        textShadowBlur: 6,
         formatter: function (p) { return fmt(p.value); }
       }
     }]
@@ -342,18 +380,21 @@
   function render(i) {
     idx = Math.max(0, Math.min(years.length - 1, i));
     var year = years[idx];
-    var rows = rowsFor(year);
+    var all = rowsAll(year);
+    var byName = {};
+    all.forEach(function (r) { byName[r.name] = r.value; });
     badge.textContent = year;
     badge.style.color = year > LAST ? '#ffd166' : '#00d4ff';
     badge.title = year > LAST ? 'توقع' : 'فعلي';
     scrub.value = idx;
-    var ax = axisRange(rows.length ? rows[0].value : 0);
+    var ax = axisRange(all.length ? all[0].value : 0);
+    // كل الأسماء بتبعت كل سنة (بصفر لو الدولة مش في الترتيب) عشان المحور
+    // يفضل ثابت وإيكارتس يحرّك الأعمدة بدل ما يعيد بناءها.
     chart.setOption({
       xAxis: { max: ax.max, interval: ax.interval },
-      yAxis: { data: rows.map(function (r) { return r.name; }) },
       series: [{
-        data: rows.map(function (r) {
-          return { value: r.value, itemStyle: { color: colorOf(r.name) } };
+        data: axisNames.map(function (n) {
+          return { name: n, value: byName[n] || 0, itemStyle: { color: colorOf(n) } };
         })
       }]
     });
