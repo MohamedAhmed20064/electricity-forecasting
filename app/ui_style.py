@@ -84,9 +84,12 @@ CSS = """
   width:100%;border-collapse:separate;border-spacing:0;direction:rtl;
   table-layout:fixed;margin:0;
 }
+/* سطر واحد لكل خلية: مفيش أي رقم بيتقسم حرف حرف ولا اسم دولة بيتقص في نص
+   الكلمة. الاسم الطويل بياخد «…» وآخره ظاهر في tooltip، والجدول اللي أعرض من
+   الشاشة بيتسحب أفقي جوه .sbx-scroll بدل ما يتضغط. */
+.sbx-grid th,.sbx-grid td{white-space:nowrap;}
 .sbx-grid .sbx-label{
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-  overflow:hidden;overflow-wrap:anywhere;
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .sbx-grid .c{text-align:center;}
 .sbx-grid .sbx-num,.sbx-grid .sbx-ci{
@@ -675,8 +678,13 @@ def dtable(df, best_row=None, best_cell=None, verdict_col=None,
         body += (f'<tr{cls}><td class="sbx-rowhead" title="{html.escape(label)}">'
                  f'<span class="sbx-label">{html.escape(label)}</span></td>{cells}</tr>')
 
+    # أقل عرض للجدول: ١٠٨px لكل عمود رقمي (رقم في سطر واحد) و١٢٠px لكل عمود
+    # نصي، زيادة على عمود الأسماء. أقل من كده — زي شاشة موبايل ٣٩٠px — الأرقام
+    # كانت بتتقسم حرف حرف. العرض ده بيسيب الشكل على اللاب توب زي ما هو، وعلى
+    # الموبايل بيخلّي الجدول يتسحب أفقي بدل ما يتضغط.
+    _minw = 150 + 108 * len(num_cols) + 120 * len(txt_cols)
     out = (f'<div class="sbx-scroll sbx-v-{STYLE}" data-mode="{mode}">'
-           f'<div class="sbx-grid"><table>{cg}{head}<tbody>{body}</tbody></table></div></div>')
+           f'<div class="sbx-grid"><table style="min-width:{_minw}px">{cg}{head}<tbody>{body}</tbody></table></div></div>')
     if str(best_color).strip().lower() in ("cyan", "سماوي", "ازرق", "أزرق"):
         out = out.replace('class="sbx-scroll', 'class="sbx-scroll sbx-cyan', 1)
     return _md(out) if show else out
