@@ -235,7 +235,9 @@ _UI_TEXT_HTML = r"""<!DOCTYPE html><html><head><meta charset="utf-8"></head><bod
   ];
   var timer = null;
   function scan() {
-    var els = D.querySelectorAll('li[role="option"], [role="option"], p, span');
+    // «Select all» عنصر div جوه قائمة الاختيار، ورسالة الحد الأقصى جوه مربع
+    // الاختيار نفسه، فبنفتش في الشجرتين دول بس (صغيرين) مش الصفحة كلها.
+    var els = D.querySelectorAll('[data-baseweb="popover"] *, [data-testid="stMultiSelect"] *, [role="alert"], li[role="option"], [role="option"]');
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
       if (el.childElementCount) { continue; }
