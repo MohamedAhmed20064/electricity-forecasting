@@ -79,7 +79,9 @@ CSS = """
     system-ui,-apple-system,"Segoe UI",sans-serif;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
 }
-.sbx-grid{direction:rtl;overflow:hidden;background:rgba(6,12,30,.50);}
+/* من غير overflow:hidden هنا: الجدول الأوسع من الشاشة لازم يتسحب جوه
+   .sbx-scroll، ولو الحاوية الداخلية قصّته مش هيبان منه حاجة غير أول عمود. */
+.sbx-grid{direction:rtl;background:rgba(6,12,30,.50);}
 .sbx-grid table{
   width:100%;border-collapse:separate;border-spacing:0;direction:rtl;
   table-layout:fixed;margin:0;
