@@ -313,7 +313,9 @@
   var narrow = isNarrow();
 
   var option = {
-    backgroundColor: 'transparent',
+    // لوحة غامقة تحت الرسم: التدرّجات بتاعت الأعمدة بتلمع عليها، وبتفضل
+    // مقروءة مهما كان لون الصفحة اللي ورا المكوّن.
+    backgroundColor: 'rgba(4,10,26,0.55)',
     animationDuration: 0,
     animationDurationUpdate: STEP * 0.85,
     animationEasing: 'linear',
