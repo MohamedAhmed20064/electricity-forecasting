@@ -39,6 +39,33 @@ import time
 import numpy as np
 import pandas as pd
 
+# ---- الرسومات بالعربي -------------------------------------------------------
+# ماتبلوتليب مش بيشكّل الحروف العربية لوحده (بيطلعها متقطعة ومقلوبة)، فبنشكّل
+# النص بـ arabic_reshaper وبنرتّبه بصرياً بـ python-bidi قبل ما نرسمه. لو
+# المكتبتين مش متثبتين، الرسومات بتطلع بالإنجليزي زي الأول بدل ما السكربت يقع.
+try:
+    import arabic_reshaper as _arsh
+    from bidi.algorithm import get_display as _bidi
+    def _ar(t):
+        return _bidi(_arsh.reshape(str(t)))
+except Exception:                       # المكتبة مش موجودة: نص زي ما هو
+    def _ar(t):
+        return str(t)
+
+# أسماء الطرق بالعربي — الأرقام زي ما هي، الاسم بس هو اللي بيتغيّر
+AR_LABELS = {
+    "naive": "Naive (آخر قيمة)",
+    "linear_drift": "اتجاه خطي",
+    "cagr": "نمو سنوي مركب CAGR",
+    "ets_damped": "Holt المخمّد",
+    "ensemble": "المتوسط (Holt + اتجاه خطي)",
+    "SARIMA": "SARIMA",
+    "XGBoost": "XGBoost",
+    "Prophet": "Prophet",
+    "LSTM": "LSTM",
+    "egy_avg": "متوسط الموديلات الأربعة",
+}
+
 ROOT = os.path.dirname(os.path.abspath(__file__))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
@@ -131,16 +158,19 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
     import matplotlib.pyplot as plt
 
     os.makedirs(FIGURES, exist_ok=True)
+    # DejaVu Sans (المرفقة مع ماتبلوتليب) فيها أشكال الحروف العربية المتصلة،
+    # فمش محتاجين نضيف ملف خط للريبو عشان الرسومات تطلع عربي صح.
     plt.rcParams.update({"figure.dpi": 130, "font.size": 9, "axes.grid": True,
-                         "grid.alpha": 0.3, "axes.spines.top": False, "axes.spines.right": False})
+                         "grid.alpha": 0.3, "axes.spines.top": False, "axes.spines.right": False,
+                         "font.family": "DejaVu Sans", "axes.unicode_minus": False})
 
     # 1) الخطأ حسب الأفق — المسار اللي التطبيق بيعرضه
     fig, ax = plt.subplots(figsize=(7.2, 4.2))
     for method, g in horizon_rec.groupby("method"):
-        ax.plot(g["h"], g["sMAPE %"], marker="o", ms=3, lw=1.6, label=H.LABELS.get(method, method))
-    ax.set_xlabel("Forecast horizon (years ahead)")
-    ax.set_ylabel("sMAPE % (lower is better)")
-    ax.set_title("Recursive path (what the app displays): error by horizon, Egypt")
+        ax.plot(g["h"], g["sMAPE %"], marker="o", ms=3, lw=1.6, label=_ar(AR_LABELS.get(method, method)))
+    ax.set_xlabel(_ar("أفق التوقع (سنين لقدام)"))
+    ax.set_ylabel(_ar("sMAPE % (الأقل أحسن)"))
+    ax.set_title(_ar("المسار المتسلسل (اللي التطبيق بيعرضه): الخطأ حسب الأفق — مصر"))
     ax.legend(fontsize=7, ncol=2, frameon=False)
     fig.tight_layout()
     fig.savefig(os.path.join(FIGURES, "fig_horizon_smape.png"))
@@ -154,10 +184,11 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
             if g.empty:
                 continue
             ax.plot(g["h"], g["sMAPE %"], style, marker="o", ms=3, lw=1.5,
-                    label=f"{H.LABELS.get(method, method)} — {'recursive' if style == '-' else 'one-shot'}")
-    ax.set_xlabel("Forecast horizon (years ahead)")
+                    label=_ar(f"{AR_LABELS.get(method, method)} — "
+                              f"{'سنة ورا سنة' if style == '-' else 'دفعة واحدة'}"))
+    ax.set_xlabel(_ar("أفق التوقع (سنين لقدام)"))
     ax.set_ylabel("sMAPE %")
-    ax.set_title("Recursive vs one-shot, same origins, Egypt")
+    ax.set_title(_ar("سنة ورا سنة مقابل دفعة واحدة، نفس الآصال — مصر"))
     ax.legend(fontsize=6.5, ncol=2, frameon=False)
     fig.tight_layout()
     fig.savefig(os.path.join(FIGURES, "fig_recursive_vs_direct.png"))
@@ -172,11 +203,11 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
             if g.empty:
                 continue
             ax.plot(g["h"].astype(int), 100 * g["coverage_90"], marker="o", ms=3, lw=1.5,
-                    label=f"{H.LABELS.get(method, method)} — nominal 90%")
-        ax.axhline(90, color="#b91c1c", ls=":", lw=1.4, label="nominal 90%")
-        ax.set_xlabel("Forecast horizon (years ahead)")
-        ax.set_ylabel("Empirical coverage %")
-        ax.set_title("Does the 90% band in the app actually cover 90%?")
+                    label=_ar(f"{AR_LABELS.get(method, method)} — الاسمي 90%"))
+        ax.axhline(90, color="#b91c1c", ls=":", lw=1.4, label=_ar("الاسمي 90%"))
+        ax.set_xlabel(_ar("أفق التوقع (سنين لقدام)"))
+        ax.set_ylabel(_ar("التغطية الفعلية %"))
+        ax.set_title(_ar("هل النطاق 90% اللي في التطبيق بيغطي 90% فعلاً؟"))
         ax.legend(fontsize=7, frameon=False)
         fig.tight_layout()
         fig.savefig(os.path.join(FIGURES, "fig_coverage.png"))
@@ -187,7 +218,7 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
     origin = int(y.index[-1]) - MAX_H
     rows_df = pd.DataFrame(rows)
     fig, ax = plt.subplots(figsize=(7.2, 4.0))
-    ax.plot(y.index, y.values, color="#0f172a", lw=2.2, label="Actual")
+    ax.plot(y.index, y.values, color="#0f172a", lw=2.2, label=_ar("الفعلي"))
     ax.axvline(origin, color="#64748b", ls=":", lw=1)
     for method, col in (("egy_avg", "#0891b2"), ("linear_drift", "#f59e0b"), ("naive", "#94a3b8")):
         g = rows_df[(rows_df["origin"] == origin) & (rows_df["method"] == method)]
@@ -198,9 +229,10 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
             if gg.empty:
                 continue
             ax.plot(gg["year"], gg["pred"], ls=ls, lw=lw, marker="o", ms=3, color=col,
-                    label=f"{H.LABELS.get(method, method)} — {mode}")
-    ax.set_title(f"Egypt: forecast made in {origin} versus what happened")
-    ax.set_ylabel("TWh")
+                    label=_ar(f"{AR_LABELS.get(method, method)} — "
+                              f"{'سنة ورا سنة' if mode == 'recursive' else 'دفعة واحدة'}"))
+    ax.set_title(_ar(f"مصر: توقع اتعمل في {origin} مقابل اللي حصل فعلاً"))
+    ax.set_ylabel(_ar("TWh"))
     ax.legend(fontsize=6.5, frameon=False)
     fig.tight_layout()
     fig.savefig(os.path.join(FIGURES, "fig_origin_example.png"))
@@ -212,10 +244,10 @@ def _figures(horizon_rec, horizon_dir, cov_tab, rows):
     if len(rec):
         fig, ax = plt.subplots(figsize=(7.2, 3.8))
         rec = rec.sort_values("skill_vs_naive_MAE")
-        ax.barh([H.LABELS.get(m, m) for m in rec["method"]], 100 * rec["skill_vs_naive_MAE"], color="#0891b2")
+        ax.barh([_ar(AR_LABELS.get(m, m)) for m in rec["method"]], 100 * rec["skill_vs_naive_MAE"], color="#0891b2")
         ax.axvline(0, color="#0f172a", lw=1)
-        ax.set_xlabel("Skill vs naive, % less MAE (higher is better)")
-        ax.set_title("Skill against the naive forecast (recursive path)")
+        ax.set_xlabel(_ar("المهارة مقابل naive، % أقل في MAE (الأعلى أحسن)"))
+        ax.set_title(_ar("المهارة مقابل توقع naive (المسار المتسلسل)"))
         fig.tight_layout()
         fig.savefig(os.path.join(FIGURES, "fig_skill.png"))
         plt.close(fig)
